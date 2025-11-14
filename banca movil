@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Simulador Cajero - Caso de Estudio</title>
+    <style>
+        body{font-family:Segoe UI, Tahoma, Geneva, Verdana, sans-serif;background:#f4f6f8;padding:20px}
+        .container{max-width:900px;margin:0 auto;background:#fff;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.08);overflow:hidden}
+        header{background:#2c3e50;color:#fff;padding:14px 20px}
+        header h1{margin:0;font-size:18px}
+        .grid{display:grid;grid-template-columns:1fr 320px;gap:18px;padding:18px}
+        .card{background:#fff;border-radius:6px;padding:12px;border:1px solid #e6e9ee}
+        label{display:block;font-size:13px;color:#333;margin-bottom:6px}
+        input,select,button{font-family:inherit}
+        input,select{padding:8px;border:1px solid #ddd;border-radius:4px;width:100%;box-sizing:border-box}
+        button{padding:8px 12px;border-radius:4px;border:none;background:#2c3e50;color:#fff;cursor:pointer}
+        .small{font-size:13px;color:#666}
+        .preset-buttons{display:flex;flex-wrap:wrap;gap:8px}
+        .preset-buttons button{background:#eee;color:#333;border:1px solid #ddd;padding:6px 10px}
+        .right{text-align:right}
+        table{width:100%;border-collapse:collapse;margin-top:8px}
+        th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+        footer{padding:12px 18px;background:#fafafa;border-top:1px solid #eee;text-align:right}
+        @media(max-width:900px){.grid{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Simulador de Cajero Automático</h1>
+        </header>
+        <div class="grid">
+            <main>
+                <div class="card">
+                    <h3>Registro de Cliente</h3>
+                    <div>
+                        <label for="reg-dni">DNI (6-10 dígitos)</label>
+                        <input id="reg-dni" type="text" maxlength="10" />
+                    </div>
+                    <div style="margin-top:8px">
+                        <label for="reg-nombre">Nombre completo</label>
+                        <input id="reg-nombre" type="text" />
+                    </div>
+                    <div style="margin-top:8px;display:grid;grid-template-columns:1fr 140px;gap:8px">
+                        <div>
+                            <label for="reg-saldo">Capital inicial</label>
+                            <input id="reg-saldo" type="number" min="0" step="10" value="0" />
+                        </div>
+                        <div>
+                            <label for="reg-pin">PIN (4 dígitos)</label>
+                            <input id="reg-pin" type="password" maxlength="4" />
+                        </div>
+                    </div>
+                    <div style="margin-top:10px">
+                        <button id="btn-registrar">Registrar Cliente</button>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top:12px">
+                    <h3>Login</h3>
+                    <div>
+                        <label for="login-dni">DNI</label>
+                        <input id="login-dni" type="text" />
+                    </div>
+                    <div style="margin-top:8px">
+                        <label for="login-pin">PIN</label>
+                        <input id="login-pin" type="password" maxlength="4" />
+                    </div>
+                    <div style="margin-top:10px">
+                        <button id="btn-login">Iniciar Sesión</button>
+                        <button id="btn-logout" style="display:none;margin-left:8px;background:#c0392b">Cerrar</button>
+                    </div>
+                    <div id="panel-login" style="margin-top:10px" class="small"></div>
+                </div>
+
+                <div class="card" id="panel-operaciones" style="margin-top:12px;display:none">
+                    <h3>Operaciones</h3>
+                    <div id="bienvenida" class="small" style="margin-bottom:8px"></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                        <div>
+                            <label>Retiro - montos predefinidos</label>
+                            <div class="preset-buttons" id="preset-retiro">
+                                <button data-amount="10">$10</button>
+                                <button data-amount="20">$20</button>
+                                <button data-amount="30">$30</button>
+                                <button data-amount="50">$50</button>
+                                <button data-amount="80">$80</button>
+                                <button data-amount="100">$100</button>
+                            </div>
+                            <div style="margin-top:8px">
+                                <label>Retiro personalizado (múltiplos de 10)</label>
+                                <input id="retiro-monto" type="number" step="10" min="10" />
+                                <div style="margin-top:6px">
+                                    <button id="btn-retiro">Retirar</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label>Depósito - montos predefinidos</label>
+                            <div class="preset-buttons" id="preset-deposito">
+                                <button data-amount="10">$10</button>
+                                <button data-amount="20">$20</button>
+                                <button data-amount="30">$30</button>
+                                <button data-amount="50">$50</button>
+                                <button data-amount="80">$80</button>
+                                <button data-amount="100">$100</button>
+                            </div>
+                            <div style="margin-top:8px">
+                                <label>Depósito personalizado (múltiplos de 10)</label>
+                                <input id="deposito-monto" type="number" step="10" min="10" />
+                                <div style="margin-top:6px"><button id="btn-deposito">Depositar</button></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:12px">
+                        <label>Pago de Servicios</label>
+                        <input id="pago-servicio-nombre" placeholder="Nombre del servicio (Luz, Agua...)" />
+                        <input id="pago-servicio-monto" type="number" step="10" min="10" style="margin-top:6px" />
+                        <div style="margin-top:6px"><button id="btn-pago">Pagar Servicio</button></div>
+                    </div>
+
+                    <div style="margin-top:12px">
+                        <label>Saldo Actual</label>
+                        <div id="saldo-actual" class="small right">$0.00</div>
+                    </div>
+
+                    <div style="margin-top:12px">
+                        <label>Últimos Movimientos</label>
+                        <div id="lista-movimientos" class="small"></div>
+                    </div>
+                </div>
+            </main>
+
+            <aside>
+                <div class="card">
+                    <h3>Ayuda / Instrucciones</h3>
+                    <div class="small">Registre clientes con DNI (6-10 dígitos) y PIN de 4 dígitos. Inicie sesión y use las operaciones. Los movimientos quedan registrados en el historial.</div>
+                </div>
+                <div class="card" style="margin-top:12px">
+                    <h3>Clientes Existentes (ejemplo)</h3>
+                    <div id="lista-clientes" class="small"></div>
+                </div>
+            </aside>
+        </div>
+
+        <footer>Ejercicio: Simulador de Cajero — Implementación con VECTORES (arrays) en JS</footer>
+    </div>
+
+    <script>
+        /*
+        Implementación con VECTORES (no usar objetos ni JSON):
+        - Vector de clientes: cada cliente es un sub-arreglo [dni, nombre, saldo, password]
+        - Vector de movimientos: cada movimiento es [dni, tipo, descripcion, monto, fecha]
+
+        Persistencia: guardamos en localStorage usando SERIALIZACIÓN MANUAL (sin JSON)
+        - clientes se serializan como: campo1|||campo2|||campo3|||campo4  (una línea por cliente)
+        - movimientos se serializan como: campo1|||campo2|||campo3|||campo4|||campo5 (una línea por movimiento)
+        Las líneas se separan por "\n". Esta es una forma sencilla de persistir vectores
+        sin usar JSON.parse/stringify (requisito de la práctica).
+
+        Atención: el separador elegido '|||' no debe aparecer en los datos reales; en un sistema
+        real usaríamos una codificación más robusta o JSON.
+        */
+
+        // Vectores de ejemplo (datos iniciales)
+        let clientes = [
+            ['0987654321', 'Juan Pérez', 1500, '1234'],
+            ['0912345678', 'María González', 2500, '4321'],
+            ['0923456789', 'Carlos López', 800, '5678']
+        ]
+
+        let movimientos = [
+            ['0987654321', 'retiro', 'Retiro de efectivo', 50, new Date().toLocaleString('es-EC')],
+            ['0987654321', 'deposito', 'Depósito de efectivo', 100, new Date().toLocaleString('es-EC')],
+            ['0912345678', 'pago', 'Pago de Luz', 25, new Date().toLocaleString('es-EC')]
+        ]
+
+        // --- Persistencia (serialización manual) ---
+        const KEY_CLIENTES = 'atm_clientes'
+        const KEY_MOVIMIENTOS = 'atm_movimientos'
+        const SEP = '|||'
+
+        function guardarClientesEnStorage(){
+            // serializar cada cliente como 'dni|||nombre|||saldo|||pin' y unir por \n
+            const lines = []
+            for(let i = 0; i < clientes.length; i++){
+                const c = clientes[i]
+                // aseguramos que el saldo se guarde como número-texto
+                lines.push(c[0] + SEP + c[1] + SEP + String(c[2]) + SEP + c[3])
+            }
+            try{
+                localStorage.setItem(KEY_CLIENTES, lines.join('\n'))
+            }catch(e){
+                console.warn('No se pudo guardar clientes en localStorage', e)
+            }
+        }
+
+        function cargarClientesDesdeStorage(){
+            try{
+                const raw = localStorage.getItem(KEY_CLIENTES)
+                if(!raw) return false
+                const lines = raw.split('\n')
+                const arr = []
+                for(let i = 0; i < lines.length; i++){
+                    const line = lines[i].trim()
+                    if(!line) continue
+                    const parts = line.split(SEP)
+                    // parts: [dni, nombre, saldo, pin]
+                    if(parts.length < 4) continue
+                    arr.push([parts[0], parts[1], parseFloat(parts[2]) || 0, parts[3]])
+                }
+                if(arr.length > 0){ clientes = arr; return true }
+            }catch(e){ console.warn('Error cargando clientes', e) }
+            return false
+        }
+
+        function guardarMovimientosEnStorage(){
+            const lines = []
+            for(let i = 0; i < movimientos.length; i++){
+                const m = movimientos[i]
+                // [dni, tipo, descripcion, monto, fecha]
+                lines.push(m[0] + SEP + m[1] + SEP + m[2] + SEP + String(m[3]) + SEP + m[4])
+            }
+            try{
+                localStorage.setItem(KEY_MOVIMIENTOS, lines.join('\n'))
+            }catch(e){ console.warn('No se pudo guardar movimientos', e) }
+        }
+
+        function cargarMovimientosDesdeStorage(){
+            try{
+                const raw = localStorage.getItem(KEY_MOVIMIENTOS)
+                if(!raw) return false
+                const lines = raw.split('\n')
+                const arr = []
+                for(let i = 0; i < lines.length; i++){
+                    const line = lines[i].trim()
+                    if(!line) continue
+                    const parts = line.split(SEP)
+                    // [dni, tipo, descripcion, monto, fecha]
+                    if(parts.length < 5) continue
+                    arr.push([parts[0], parts[1], parts[2], parseFloat(parts[3]) || 0, parts[4]])
+                }
+                if(arr.length > 0){ movimientos = arr; return true }
+            }catch(e){ console.warn('Error cargando movimientos', e) }
+            return false
+        }
+
+        function inicializarPersistencia(){
+            // Intentar cargar desde storage; si no existe, guardar los datos de ejemplo actuales
+            const cLoaded = cargarClientesDesdeStorage()
+            const mLoaded = cargarMovimientosDesdeStorage()
+            if(!cLoaded) guardarClientesEnStorage()
+            if(!mLoaded) guardarMovimientosEnStorage()
+        }
+
+        // Referencias DOM
+        const regDni = document.getElementById('reg-dni')
+        const regNombre = document.getElementById('reg-nombre')
+        const regSaldo = document.getElementById('reg-saldo')
+        const regPin = document.getElementById('reg-pin')
+        const btnRegistrar = document.getElementById('btn-registrar')
+
+        const loginDni = document.getElementById('login-dni')
+        const loginPin = document.getElementById('login-pin')
+        const btnLogin = document.getElementById('btn-login')
+        const btnLogout = document.getElementById('btn-logout')
+        const panelLogin = document.getElementById('panel-login')
+
+        const panelOperaciones = document.getElementById('panel-operaciones')
+        const bienvenida = document.getElementById('bienvenida')
+        const saldoActual = document.getElementById('saldo-actual')
+        const listaMovimientos = document.getElementById('lista-movimientos')
+        const listaClientes = document.getElementById('lista-clientes')
+
+        const presetRetiro = document.getElementById('preset-retiro')
+        const presetDeposito = document.getElementById('preset-deposito')
+        const retiroMonto = document.getElementById('retiro-monto')
+        const depositoMonto = document.getElementById('deposito-monto')
+        const btnRetiro = document.getElementById('btn-retiro')
+        const btnDeposito = document.getElementById('btn-deposito')
+
+        const pagoNombre = document.getElementById('pago-servicio-nombre')
+        const pagoMonto = document.getElementById('pago-servicio-monto')
+        const btnPago = document.getElementById('btn-pago')
+
+        // Estado: cliente actualmente autenticado (almacenar DNI o '' si no hay sesión)
+        let sessionDni = ''
+
+        // --- FUNCIONES AUXILIARES ---
+        // Buscar índice de cliente por DNI. Retorna índice o -1.
+        function buscarIndiceCliente(dni){
+            for(let i = 0; i < clientes.length; i++){
+                if(clientes[i][0] === dni) return i
+            }
+            return -1
+        }
+
+        // Actualizar lista de clientes (panel lateral) para mostrar ejemplos
+        function actualizarListaClientes(){
+            listaClientes.innerHTML = ''
+            for(let i = 0; i < clientes.length; i++){
+                const div = document.createElement('div')
+                div.textContent = clientes[i][0] + ' - ' + clientes[i][1]
+                listaClientes.appendChild(div)
+            }
+        }
+
+        // Registrar un movimiento en el vector 'movimientos'
+        function registrarMovimiento(dni, tipo, descripcion, monto){
+            const fecha = new Date().toLocaleString('es-EC')
+            movimientos.push([dni, tipo, descripcion, monto, fecha])
+            // Guardar movimientos en storage inmediatamente
+            guardarMovimientosEnStorage()
+            // Después de registrar movimiento, actualizar UI de movimientos si está el cliente activo
+            if(sessionDni === dni) mostrarUltimosMovimientos()
+        }
+
+        // Actualizar saldo en todas las pantallas para el cliente en sesión
+        function actualizarSaldoUI(){
+            if(!sessionDni) return
+            const idx = buscarIndiceCliente(sessionDni)
+            if(idx === -1) return
+            const saldo = clientes[idx][2]
+            saldoActual.textContent = '$' + saldo.toFixed(2)
+            bienvenida.textContent = 'Bienvenido: ' + clientes[idx][1]
+        }
+
+        // Mostrar últimos 5 movimientos para el cliente en sesión
+        function mostrarUltimosMovimientos(){
+            listaMovimientos.innerHTML = ''
+            if(!sessionDni) return
+            // Recoger movimientos del vector que coincidan con el DNI
+            const col = []
+            for(let i = movimientos.length - 1; i >= 0; i--){
+                if(movimientos[i][0] === sessionDni){
+                    col.push(movimientos[i])
+                    if(col.length >= 5) break
+                }
+            }
+            if(col.length === 0){
+                listaMovimientos.textContent = 'No hay movimientos recientes.'
+                return
+            }
+            const table = document.createElement('table')
+            const thead = document.createElement('thead')
+            thead.innerHTML = '<tr><th>Tipo</th><th>Desc</th><th>Monto</th><th>Fecha</th></tr>'
+            table.appendChild(thead)
+            const tbody = document.createElement('tbody')
+            for(let i = 0; i < col.length; i++){
+                const tr = document.createElement('tr')
+                tr.innerHTML = '<td>'+col[i][1]+'</td><td>'+col[i][2]+'</td><td class="right">$'+col[i][3].toFixed(2)+'</td><td>'+col[i][4]+'</td>'
+                tbody.appendChild(tr)
+            }
+            table.appendChild(tbody)
+            listaMovimientos.appendChild(table)
+        }
+
+        // Mostrar mensaje en panel login
+        function mostrarMensajeLogin(msg, tipo){
+            panelLogin.textContent = msg
+            panelLogin.style.color = tipo === 'error' ? 'red' : 'green'
+        }
+
+        // Validaciones helper
+        function validarDniFormato(dni){
+            return /^[0-9]{6,10}$/.test(dni)
+        }
+        function validarPinFormato(pin){
+            return /^[0-9]{4}$/.test(pin)
+        }
+        function validarMontoMultiplo10(m){
+            return m > 0 && m % 10 === 0
+        }
+
+        // --- FUNCIONES PRINCIPALES ---
+        // Registrar cliente
+        function registrarCliente(){
+            const dni = regDni.value.trim()
+            const nombre = regNombre.value.trim()
+            const saldo = parseFloat(regSaldo.value) || 0
+            const pin = regPin.value.trim()
+
+            if(!validarDniFormato(dni)){
+                alert('DNI inválido. Debe ser numérico y tener entre 6 y 10 dígitos.')
+                return
+            }
+            if(nombre.length < 3){
+                alert('Ingrese un nombre válido.')
+                return
+            }
+            if(!validarPinFormato(pin)){
+                alert('PIN inválido. Debe tener exactamente 4 dígitos numéricos.')
+                return
+            }
+            if(saldo < 0){
+                alert('El capital inicial no puede ser negativo.')
+                return
+            }
+
+            // Verificar DNI duplicado usando vector clientes
+            if(buscarIndiceCliente(dni) !== -1){
+                alert('El DNI ya está registrado.')
+                return
+            }
+
+            // Insertar nuevo cliente como sub-arreglo en el vector clientes
+            clientes.push([dni, nombre, saldo, pin])
+            // Guardar clientes en storage
+            guardarClientesEnStorage()
+            alert('Cliente registrado correctamente.')
+            // Limpiar formulario
+            regDni.value = ''
+            regNombre.value = ''
+            regSaldo.value = 0
+            regPin.value = ''
+            actualizarListaClientes()
+        }
+
+        // Login
+        function login(){
+            const dni = loginDni.value.trim()
+            const pin = loginPin.value.trim()
+            if(!validarDniFormato(dni)){
+                mostrarMensajeLogin('DNI inválido.', 'error')
+                return
+            }
+            const idx = buscarIndiceCliente(dni)
+            if(idx === -1){
+                mostrarMensajeLogin('DNI no encontrado.', 'error')
+                return
+            }
+            if(clientes[idx][3] !== pin){
+                mostrarMensajeLogin('PIN incorrecto.', 'error')
+                return
+            }
+            // Credenciales correctas: iniciar sesión
+            sessionDni = dni
+            panelOperaciones.style.display = 'block'
+            btnLogout.style.display = 'inline-block'
+            btnLogin.style.display = 'none'
+            mostrarMensajeLogin('Sesión iniciada correctamente.', 'ok')
+            actualizarSaldoUI()
+            mostrarUltimosMovimientos()
+            // limpiar inputs login
+            loginDni.value = ''
+            loginPin.value = ''
+        }
+
+        // Logout
+        function logout(){
+            sessionDni = ''
+            panelOperaciones.style.display = 'none'
+            btnLogout.style.display = 'none'
+            btnLogin.style.display = 'inline-block'
+            panelLogin.textContent = ''
+            listaMovimientos.innerHTML = ''
+            saldoActual.textContent = '$0.00'
+            bienvenida.textContent = ''
+        }
+
+        // Retirar
+        function realizarRetiro(monto){
+            if(!sessionDni){ alert('Inicie sesión.') ; return }
+            monto = Math.floor(Number(monto))
+            if(!(validarMontoMultiplo10(monto))){
+                alert('El monto debe ser positivo y múltiplo de 10.')
+                return
+            }
+            const idx = buscarIndiceCliente(sessionDni)
+            if(idx === -1){ alert('Error de sesión. Cliente no encontrado.'); return }
+            if(clientes[idx][2] < monto){
+                alert('Saldo insuficiente.')
+                return
+            }
+            // Actualizar saldo en el vector de clientes
+            clientes[idx][2] = clientes[idx][2] - monto
+            // Registrar movimiento
+            registrarMovimiento(sessionDni, 'retiro', 'Retiro de efectivo', monto)
+            // Guardar clientes (saldo actualizado)
+            guardarClientesEnStorage()
+            actualizarSaldoUI()
+            alert('Retiro exitoso. Nuevo saldo: $' + clientes[idx][2].toFixed(2))
+        }
+
+        // Depositar
+        function realizarDeposito(monto){
+            if(!sessionDni){ alert('Inicie sesión.') ; return }
+            monto = Math.floor(Number(monto))
+            if(!(validarMontoMultiplo10(monto))){
+                alert('El monto debe ser positivo y múltiplo de 10.')
+                return
+            }
+            const idx = buscarIndiceCliente(sessionDni)
+            if(idx === -1){ alert('Error de sesión. Cliente no encontrado.'); return }
+            clientes[idx][2] = clientes[idx][2] + monto
+            registrarMovimiento(sessionDni, 'deposito', 'Depósito de efectivo', monto)
+            // Guardar clientes (saldo actualizado)
+            guardarClientesEnStorage()
+            actualizarSaldoUI()
+            alert('Depósito exitoso. Nuevo saldo: $' + clientes[idx][2].toFixed(2))
+        }
+
+        // Pago de servicio
+        function realizarPago(servicio, monto){
+            if(!sessionDni){ alert('Inicie sesión.') ; return }
+            servicio = (servicio || '').trim()
+            monto = Number(monto)
+            if(servicio.length < 3){ alert('Ingrese nombre del servicio válido.'); return }
+            if(!(monto > 0)) { alert('Monto inválido.'); return }
+            // En pagos no forzamos múltiplos de 10 según especificación (si aplica, validar)
+            const idx = buscarIndiceCliente(sessionDni)
+            if(idx === -1){ alert('Error de sesión. Cliente no encontrado.'); return }
+            if(clientes[idx][2] < monto){ alert('Saldo insuficiente.'); return }
+            clientes[idx][2] = clientes[idx][2] - monto
+            registrarMovimiento(sessionDni, 'pago', 'Pago de ' + servicio, monto)
+            // Guardar clientes (saldo actualizado)
+            guardarClientesEnStorage()
+            actualizarSaldoUI()
+            alert('Pago realizado. Nuevo saldo: $' + clientes[idx][2].toFixed(2))
+        }
+
+        // Delegación de eventos para botones predefinidos (retiro y depósito)
+        presetRetiro.addEventListener('click', function(e){
+            const btn = e.target.closest('button')
+            if(!btn) return
+            const monto = Number(btn.dataset.amount)
+            realizarRetiro(monto)
+        })
+        presetDeposito.addEventListener('click', function(e){
+            const btn = e.target.closest('button')
+            if(!btn) return
+            const monto = Number(btn.dataset.amount)
+            realizarDeposito(monto)
+        })
+
+        // Eventos botones personalizados
+        btnRetiro.addEventListener('click', function(){
+            const val = Number(retiroMonto.value)
+            realizarRetiro(val)
+        })
+        btnDeposito.addEventListener('click', function(){
+            const val = Number(depositoMonto.value)
+            realizarDeposito(val)
+        })
+        btnPago.addEventListener('click', function(){
+            const serv = pagoNombre.value
+            const monto = Number(pagoMonto.value)
+            realizarPago(serv, monto)
+        })
+
+        // Eventos registro/login/logout
+        btnRegistrar.addEventListener('click', registrarCliente)
+        btnLogin.addEventListener('click', login)
+        btnLogout.addEventListener('click', logout)
+
+        // Inicializar UI
+        // Inicializar persistencia y UI
+        inicializarPersistencia()
+        actualizarListaClientes()
+        // Mostrar saldo 0 por defecto
+        saldoActual.textContent = '$0.00'
+    </script>
+</body>
+</html>
